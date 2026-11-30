@@ -2,19 +2,19 @@ export type LiliTask = "study" | "writing" | "planning" | "coding" | "general";
 
 const PATTERNS: Record<Exclude<LiliTask, "general">, RegExp[]> = {
   study: [
-    /\\b(explain|solve|calculate|homework|question|equation|formula|study|exam|mcq|biology|chemistry|physics|math|mathematics)\\b/i,
+    /\b(explain|solve|calculate|homework|question|equation|formula|study|exam|mcq|biology|chemistry|physics|math|mathematics)\b/i,
     /(ব্যাখ্যা|সমাধান|হিসাব|পড়াশোনা|পরীক্ষা|প্রশ্ন|সূত্র|গণিত|রসায়ন|পদার্থ|জীববিজ্ঞান)/,
   ],
   writing: [
-    /\\b(write|rewrite|draft|email|letter|essay|caption|story|paragraph|translate|proofread)\\b/i,
+    /\b(write|rewrite|draft|email|letter|essay|caption|story|paragraph|translate|proofread)\b/i,
     /(লিখে|লেখা|চিঠি|ইমেইল|রচনা|অনুবাদ|ক্যাপশন|গল্প|শুদ্ধ)/,
   ],
   planning: [
-    /\\b(plan|schedule|routine|roadmap|organize|steps|strategy|itinerary)\\b/i,
+    /\b(plan|schedule|routine|roadmap|organize|steps|strategy|itinerary)\b/i,
     /(পরিকল্পনা|রুটিন|সময়সূচি|ধাপ|গুছিয়ে|কৌশল)/,
   ],
   coding: [
-    /\\b(code|coding|program|debug|bug|function|typescript|javascript|python|api|github|deploy)\\b/i,
+    /\b(code|coding|program|debug|bug|function|typescript|javascript|python|api|github|deploy)\b/i,
     /(কোড|প্রোগ্রাম|বাগ|ডিবাগ|এপিআই|ডেপ্লয়)/,
   ],
 };
