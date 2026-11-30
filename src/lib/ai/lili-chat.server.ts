@@ -138,7 +138,7 @@ export async function handleLiliChat(request: Request): Promise<Response> {
 
   const result = streamText({
     model: isLovableGateway ? provider.responses(modelName) : provider.chat(modelName),
-    instructions: buildLiliInstructions(settings, memories),
+    instructions: buildLiliInstructions(settings, memories, new Date(), latestUserText),
     messages: modelMessages,
     abortSignal: request.signal,
     maxRetries: 0,
