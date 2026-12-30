@@ -153,4 +153,18 @@ describe("explicit forget requests", () => {
     expect(out?.result.status).toBe("ambiguous");
     expect(getLiliMemories()).toHaveLength(2);
   });
+
+  it("does not delete a unique memory from a vague one-word request", () => {
+    saveLiliMemory("Python is my favourite programming language");
+    const out = forgetFromMessage("Forget Python", extractForgetRequest);
+    expect(out?.result.status).toBe("not-found");
+    expect(getLiliMemories()).toHaveLength(1);
+  });
+
+  it("matches a specific phrase even when the saved sentence has extra words", () => {
+    saveLiliMemory("My favourite programming language is Python");
+    const out = forgetFromMessage("Forget my favourite programming language Python.", extractForgetRequest);
+    expect(out?.result.status).toBe("deleted");
+    expect(getLiliMemories()).toHaveLength(0);
+  });
 });
