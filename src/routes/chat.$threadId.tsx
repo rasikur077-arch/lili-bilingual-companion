@@ -27,8 +27,9 @@ import {
   describeMemoryResult,
   getLiliMemories,
   rememberFromMessage,
+  forgetFromMessage,
 } from "@/lib/lili-memory";
-import { extractMemoryRequest, selectRelevantMemories } from "@/lib/memory-intent";
+import { extractForgetRequest, extractMemoryRequest, selectRelevantMemories } from "@/lib/memory-intent";
 import type { MemoryEvent } from "@/lib/lili-prompt";
 import { stopSpeaking, warmUpVoices } from "@/lib/lili-tts";
 
@@ -128,6 +129,23 @@ function ChatWindow({ thread }: { thread: Thread }) {
       }),
   );
 
+  /** Applies explicit forget requests before sending, with ambiguity protection. */
+  const handleForget = (text: string) => {
+    let outcome: ReturnType<typeof forgetFromMessage> = null;
+    try { outcome = forgetFromMessage(text, extractForgetRequest); }
+    catch {
+      memoryEventRef.current = { status: "failed", fact: "" };
+      toast.error("Could not update memory. Nothing was deleted.");
+      return true;
+    }
+    if (!outcome) return false;
+    memoryEventRef.current = outcome.event;
+    if (outcome.result.status === "deleted") toast.success("Memory forgotten. (মেমরি মুছে ফেলা হয়েছে)");
+    else if (outcome.result.status === "ambiguous") toast("Several memories match. Nothing was deleted. Please be more specific.");
+    else if (outcome.result.status === "not-found") toast("No matching memory found. Nothing was deleted.");
+    else toast.error("Could not update memory. Nothing was deleted.");
+    return true;
+  };
   /** Saves explicit "remember…" requests before the message goes to Lili. */
   const handleRemember = (text: string) => {
     let outcome: ReturnType<typeof rememberFromMessage> = null;
@@ -258,7 +276,7 @@ function ChatWindow({ thread }: { thread: Thread }) {
           onStop={() => void stop()}
           onSend={(text) => {
             clearError();
-            handleRemember(text);
+            if (!handleForget(text)) handleRemember(text);
             void sendMessage({ text });
           }}
         />
