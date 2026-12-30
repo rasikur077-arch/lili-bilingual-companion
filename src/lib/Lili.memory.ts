@@ -215,13 +215,15 @@ export function forgetLiliMemory(query: string): ForgetResult {
   // a unique memory. For non-exact matches, require every meaningful query
   // token to occur in the saved memory; never delete on a loose substring.
   const queryTokens = memoryTokens(query);
-  if (exact.length === 0 && queryTokens.length < 2) return { status: "not-found" };
   const matches = exact.length ? exact : memories.filter((m) => {
     const savedTokens = new Set(memoryTokens(m.content));
     return queryTokens.every((token) => savedTokens.has(token));
   });
   if (matches.length === 0) return { status: "not-found" };
   if (matches.length > 1) return { status: "ambiguous", count: matches.length };
+  // A vague one-word request can identify ambiguity, but must not delete a
+  // single memory unless the request exactly matches the complete saved fact.
+  if (exact.length === 0 && queryTokens.length < 2) return { status: "not-found" };
   return deleteLiliMemory(matches[0]!.id) ? { status: "deleted" } : { status: "failed" };
 }
 
