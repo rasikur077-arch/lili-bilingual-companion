@@ -201,3 +201,31 @@ export function rememberFromMessage(
   // Keep the original chat message intact while reporting the real save result.
   return { event: { status, fact: status === "saved" || status === "duplicate" ? fact : "" }, result };
 }
+
+
+export type ForgetResult = { status: "deleted" | "ambiguous" | "not-found" | "failed"; count?: number };
+
+/** Delete only when the request identifies exactly one saved memory. */
+export function forgetLiliMemory(query: string): ForgetResult {
+  const needle = normalizeMemory(query);
+  if (!needle) return { status: "not-found" };
+  const memories = getLiliMemories();
+  const exact = memories.filter((m) => normalizeMemory(m.content) === needle);
+  const matches = exact.length ? exact : memories.filter((m) => {
+    const content = normalizeMemory(m.content);
+    return content.includes(needle) || needle.includes(content);
+  });
+  if (matches.length === 0) return { status: "not-found" };
+  if (matches.length > 1) return { status: "ambiguous", count: matches.length };
+  return deleteLiliMemory(matches[0]!.id) ? { status: "deleted" } : { status: "failed" };
+}
+
+export function forgetFromMessage(
+  text: string,
+  extract: (t: string) => string | null,
+): { event: { status: "deleted" | "ambiguous" | "not-found" | "failed"; fact: string }; result: ForgetResult } | null {
+  const query = extract(text);
+  if (!query) return null;
+  const result = forgetLiliMemory(query);
+  return { event: { status: result.status, fact: result.status === "deleted" ? query : "" }, result };
+}
