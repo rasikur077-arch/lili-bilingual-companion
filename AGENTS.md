@@ -35,3 +35,4 @@ use the editor.
 - While no AI model is connected, sending a message appends a `notice` message, never an `assistant` message — the product must not pretend AI replies work.
 - Voice input uses the browser Web Speech API (`src/hooks/use-speech-input.ts`) — no API key needed client-side.
 - Read-aloud uses browser SpeechSynthesis through one global controller (`src/lib/lili-tts.ts`) — guarantees a single voice at a time; replies are spoken sentence-by-sentence and pause is cancel-and-resume-from-sentence because native pause() is unreliable on Android Chrome.
+- Long-term memory lives in browser localStorage via `src/lib/Lili.memory.ts` (import from `@/lib/lili-memory`); detection, privacy filter and relevance ranking are pure functions in `src/lib/memory-intent.ts` — no accounts/database exist, so the UI must say "this device only"; the client saves first and sends the real outcome (`memoryEvent`) so Lili never confirms an unsaved memory.

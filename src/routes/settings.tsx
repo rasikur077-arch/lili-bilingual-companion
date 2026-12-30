@@ -85,7 +85,7 @@ function SettingsPage() {
             <Section icon={Brain} title="Memory">
               <div className="space-y-3">
                 <p className="text-xs text-muted-foreground">
-                  Manage what Lili remembers about you across conversations.
+                  Manage what Lili remembers about you across conversations. Saved on this device only.
                 </p>
                 <Button asChild variant="outline" className="w-full rounded-xl justify-between border-primary/30 hover:bg-primary/10">
                   <Link to="/memory">

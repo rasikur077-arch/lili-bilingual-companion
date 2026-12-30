@@ -3,6 +3,7 @@ import { createFileRoute, Link, useHydrated } from "@tanstack/react-router";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { ChevronLeft, MessageSquarePlus } from "lucide-react";
+import { toast } from "sonner";
 
 import {
   Conversation,
@@ -22,7 +23,13 @@ import {
   useThreads,
   type Thread,
 } from "@/lib/lili-store";
-import { getLiliMemories } from "@/lib/lili-memory";
+import {
+  describeMemoryResult,
+  getLiliMemories,
+  rememberFromMessage,
+} from "@/lib/lili-memory";
+import { extractMemoryRequest, selectRelevantMemories } from "@/lib/memory-intent";
+import type { MemoryEvent } from "@/lib/lili-prompt";
 import { stopSpeaking, warmUpVoices } from "@/lib/lili-tts";
 
 export const Route = createFileRoute("/chat/$threadId")({
@@ -81,24 +88,54 @@ function ChatWindow({ thread }: { thread: Thread }) {
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
 
+  // Outcome of a "remember…" request in the message being sent (used once).
+  const memoryEventRef = useRef<MemoryEvent | undefined>(undefined);
+
   const [transport] = useState(
     () =>
       new DefaultChatTransport({
         api: "/api/chat",
-        body: () => {
+        prepareSendMessagesRequest: ({ id, messages, trigger, messageId }) => {
           const s = settingsRef.current;
+          const lastUser = [...messages].reverse().find((m) => m.role === "user");
+          const query = lastUser ? partsText(lastUser.parts) : "";
+          const memoryEvent = memoryEventRef.current;
+          memoryEventRef.current = undefined;
           return {
-            settings: {
-              userName: s.userName,
-              tone: s.tone,
-              replyLanguage: s.replyLanguage,
-              replyLength: s.replyLength,
+            body: {
+              id,
+              messages,
+              trigger,
+              messageId,
+              settings: {
+                userName: s.userName,
+                tone: s.tone,
+                replyLanguage: s.replyLanguage,
+                replyLength: s.replyLength,
+              },
+              memories: selectRelevantMemories(getLiliMemories(), query).map((m) => m.content),
+              memoryEvent,
             },
-            memories: getLiliMemories().map((m) => m.content),
           };
         },
       }),
   );
+
+  /** Saves explicit "remember…" requests before the message goes to Lili. */
+  const handleRemember = (text: string) => {
+    let outcome: ReturnType<typeof rememberFromMessage> = null;
+    try {
+      outcome = rememberFromMessage(text, extractMemoryRequest);
+    } catch {
+      outcome = null;
+    }
+    memoryEventRef.current = outcome?.event;
+    if (!outcome) return;
+    const msg = describeMemoryResult(outcome.result);
+    if (outcome.result.ok) toast.success(msg);
+    else if (outcome.result.status === "duplicate") toast(msg);
+    else toast.error(msg);
+  };
 
   const { messages, sendMessage, regenerate, status, error, stop, clearError } = useChat({
     id: thread.id,
@@ -129,6 +166,8 @@ function ChatWindow({ thread }: { thread: Thread }) {
       if (kicked.current) return;
       kicked.current = true;
       markThreadStarted(thread.id);
+      const firstUser = [...thread.messages].reverse().find((m) => m.role === "user");
+      if (firstUser) handleRemember(partsText(firstUser.parts));
       void regenerate();
     }, 0);
     return () => clearTimeout(timer);
@@ -210,6 +249,7 @@ function ChatWindow({ thread }: { thread: Thread }) {
           onStop={() => void stop()}
           onSend={(text) => {
             clearError();
+            handleRemember(text);
             void sendMessage({ text });
           }}
         />

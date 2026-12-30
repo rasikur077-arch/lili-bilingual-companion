@@ -2,7 +2,7 @@ import { createOpenAI } from "@ai-sdk/openai";
 import { APICallError, convertToModelMessages, streamText, type UIMessage } from "ai";
 import { z } from "zod";
 
-import { aiSettingsSchema, buildLiliInstructions } from "@/lib/lili-prompt";
+import { aiSettingsSchema, buildLiliInstructions, memoryEventSchema } from "@/lib/lili-prompt";
 import {
   createLovableAiGatewayRunIdFetch,
   getLovableAiGatewayRunId,
@@ -29,7 +29,8 @@ const bodySchema = z.object({
     .min(1)
     .max(500),
   settings: aiSettingsSchema.partial().optional(),
-  memories: z.array(z.string().max(500)).max(100).optional(),
+  memories: z.array(z.string().max(500)).max(20).optional(),
+  memoryEvent: memoryEventSchema.optional(),
 });
 
 function textError(message: string, status: number) {
@@ -94,7 +95,7 @@ export async function handleLiliChat(request: Request): Promise<Response> {
 
   const result = streamText({
     model: provider.responses(MODEL),
-    instructions: buildLiliInstructions(settings, memories),
+    instructions: buildLiliInstructions(settings, memories, new Date(), parsed.memoryEvent),
     messages: modelMessages,
     abortSignal: request.signal,
     maxRetries: 0,
