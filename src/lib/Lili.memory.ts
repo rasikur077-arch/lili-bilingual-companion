@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-import { MAX_MEMORY_LENGTH, detectSensitive, normalizeMemory, type SensitiveKind } from "./memory-intent";
+import { MAX_MEMORY_LENGTH, detectSensitive, memoryTokens, normalizeMemory, type SensitiveKind } from "./memory-intent";
 
 /**
  * Lili's long-term memory. Stored in this browser's localStorage only: the app
@@ -211,9 +211,14 @@ export function forgetLiliMemory(query: string): ForgetResult {
   if (!needle) return { status: "not-found" };
   const memories = getLiliMemories();
   const exact = memories.filter((m) => normalizeMemory(m.content) === needle);
+  // A one-word request such as "forget Python" is too broad to safely delete
+  // a unique memory. For non-exact matches, require every meaningful query
+  // token to occur in the saved memory; never delete on a loose substring.
+  const queryTokens = memoryTokens(query);
+  if (exact.length === 0 && queryTokens.length < 2) return { status: "not-found" };
   const matches = exact.length ? exact : memories.filter((m) => {
-    const content = normalizeMemory(m.content);
-    return content.includes(needle) || needle.includes(content);
+    const savedTokens = new Set(memoryTokens(m.content));
+    return queryTokens.every((token) => savedTokens.has(token));
   });
   if (matches.length === 0) return { status: "not-found" };
   if (matches.length > 1) return { status: "ambiguous", count: matches.length };
