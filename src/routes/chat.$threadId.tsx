@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useHydrated } from "@tanstack/react-router";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
@@ -130,7 +130,7 @@ function ChatWindow({ thread }: { thread: Thread }) {
   );
 
   /** Applies explicit forget requests before sending, with ambiguity protection. */
-  const handleForget = (text: string) => {
+  const handleForget = useCallback((text: string) => {
     let outcome: ReturnType<typeof forgetFromMessage> = null;
     try { outcome = forgetFromMessage(text, extractForgetRequest); }
     catch {
@@ -145,9 +145,9 @@ function ChatWindow({ thread }: { thread: Thread }) {
     else if (outcome.result.status === "not-found") toast("No matching memory found. Nothing was deleted.");
     else toast.error("Could not update memory. Nothing was deleted.");
     return true;
-  };
+  }, []);
   /** Saves explicit "remember…" requests before the message goes to Lili. */
-  const handleRemember = (text: string) => {
+  const handleRemember = useCallback((text: string) => {
     let outcome: ReturnType<typeof rememberFromMessage> = null;
     try {
       outcome = rememberFromMessage(text, extractMemoryRequest);
@@ -162,7 +162,7 @@ function ChatWindow({ thread }: { thread: Thread }) {
     if (outcome.result.ok) toast.success(msg);
     else if (outcome.result.status === "duplicate") toast(msg);
     else toast.error(msg);
-  };
+  }, []);
 
   const { messages, sendMessage, regenerate, status, error, stop, clearError } = useChat({
     id: thread.id,
@@ -201,7 +201,7 @@ function ChatWindow({ thread }: { thread: Thread }) {
       void regenerate();
     }, 0);
     return () => clearTimeout(timer);
-  }, [thread.id, thread.pending, regenerate]);
+  }, [thread.id, thread.pending, regenerate, handleForget, handleRemember]);
 
   const createdAt = new Map(thread.messages.map((m) => [m.id, m.createdAt]));
   const last = messages.at(-1);
