@@ -130,6 +130,7 @@ describe("retrieval", () => {
 describe("explicit forget requests", () => {
   it("extracts English, Banglish and Bangla forget requests", () => {
     expect(extractForgetRequest("Forget my favourite programming language Python.")).toBe("my favourite programming language Python");
+    expect(extractForgetRequest("Forget about my favourite programming language Python.")).toBe("my favourite programming language Python");
     expect(extractForgetRequest("amar favourite subject AI vule jao")).toBe("amar favourite subject AI");
     expect(extractForgetRequest("আমার প্রিয় বিষয় AI ভুলে যাও")).toBe("আমার প্রিয় বিষয় AI");
   });
