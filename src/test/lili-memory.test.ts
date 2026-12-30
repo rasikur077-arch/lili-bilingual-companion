@@ -162,6 +162,17 @@ describe("explicit forget requests", () => {
     expect(getLiliMemories()).toHaveLength(1);
   });
 
+  it("reports failure and keeps the memory when browser storage refuses deletion", () => {
+    saveLiliMemory("I like mangoes");
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("QuotaExceeded");
+    });
+    const out = forgetFromMessage("Forget I like mangoes", extractForgetRequest);
+    spy.mockRestore();
+    expect(out?.result.status).toBe("failed");
+    expect(getLiliMemories()).toHaveLength(1);
+  });
+
   it("matches a specific phrase even when the saved sentence has extra words", () => {
     saveLiliMemory("My favourite programming language is Python");
     const out = forgetFromMessage("Forget my favourite programming language Python.", extractForgetRequest);
