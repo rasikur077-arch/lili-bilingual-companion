@@ -152,8 +152,8 @@ export function extractForgetRequest(text: string): string | null {
   const input = (text ?? "").replace(/\s+/g, " ").trim();
   if (!input || input.length > 1000) return null;
   const patterns = [
-    /^(?:please\s+)?(?:forget|remove|delete)\s+(?:that\s+)?(.+?)\s*[.!?]*$/i,
     /^(?:please\s+)?(?:i want you to\s+)?forget\s+about\s+(.+?)\s*[.!?]*$/i,
+    /^(?:please\s+)?(?:forget|remove|delete)\s+(?:that\s+)?(.+?)\s*[.!?]*$/i,
     /^(.+?)\s+(?:eta\s+)?(?:bhule\s+jao|bhule\s+ja|vule\s+jao|vule\s+ja)\s*[.!?]*$/i,
     /^(.+?)\s+(?:এটা\s+)?(?:ভুলে\s+যাও|ভুলে\s+যেয়ো|মুছে\s+দাও|বাদ\s+দাও)\s*[.!?]*$/u,
     /^(?:এটা\s+)?(?:ভুলে\s+যাও|মুছে\s+দাও)\s+(.+?)\s*[.!?]*$/u,
