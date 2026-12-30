@@ -120,10 +120,13 @@ describe("retrieval", () => {
     expect(picked.map((m) => m.id)).toEqual(["new", "old"]);
   });
 
-  it("tells Lili not to claim a save unless it happened", () => {
+  it("tells Lili not to claim a save or deletion unless it happened", () => {
     const s = aiSettingsSchema.parse({});
     expect(buildLiliInstructions(s, [], new Date(), { status: "failed", fact: "x" })).toContain("FAILED");
     expect(buildLiliInstructions(s, [], new Date(), { status: "saved", fact: "I like tea" })).toContain("I like tea");
+    expect(buildLiliInstructions(s, [], new Date(), { status: "ambiguous", fact: "" })).toContain("Nothing was deleted");
+    expect(buildLiliInstructions(s, [], new Date(), { status: "not-found", fact: "" })).toContain("no saved memory matched");
+    expect(buildLiliInstructions(s, [], new Date(), { status: "deleted", fact: "I like tea" })).toContain("successfully deleted");
   });
 });
 
@@ -170,6 +173,7 @@ describe("explicit forget requests", () => {
     const out = forgetFromMessage("Forget I like mangoes", extractForgetRequest);
     spy.mockRestore();
     expect(out?.result.status).toBe("failed");
+    expect(out?.event).toEqual({ status: "failed", fact: "" });
     expect(getLiliMemories()).toHaveLength(1);
   });
 
