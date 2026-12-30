@@ -101,6 +101,13 @@ function ChatWindow({ thread }: { thread: Thread }) {
           const query = lastUser ? partsText(lastUser.parts) : "";
           const memoryEvent = memoryEventRef.current;
           memoryEventRef.current = undefined;
+          let memories: string[] = [];
+          try {
+            memories = selectRelevantMemories(getLiliMemories(), query).map((m) => m.content);
+          } catch {
+            // Optional memory context must never prevent the chat request.
+            toast.error("Couldn't load memories. This message will be sent without them.");
+          }
           return {
             body: {
               id,
@@ -113,7 +120,7 @@ function ChatWindow({ thread }: { thread: Thread }) {
                 replyLanguage: s.replyLanguage,
                 replyLength: s.replyLength,
               },
-              memories: selectRelevantMemories(getLiliMemories(), query).map((m) => m.content),
+              memories,
               memoryEvent,
             },
           };
@@ -127,7 +134,9 @@ function ChatWindow({ thread }: { thread: Thread }) {
     try {
       outcome = rememberFromMessage(text, extractMemoryRequest);
     } catch {
-      outcome = null;
+      memoryEventRef.current = { status: "failed", fact: "" };
+      toast.error("Couldn't save this memory. Your message will still be sent.");
+      return;
     }
     memoryEventRef.current = outcome?.event;
     if (!outcome) return;

@@ -75,6 +75,13 @@ describe("memory store", () => {
     expect(saveLiliMemory("x".repeat(301)).status).toBe("too-long");
   });
 
+  it("keeps rejected long remember requests within the chat API's event limit", () => {
+    const out = rememberFromMessage(`Remember that ${"tea ".repeat(150)}`, extractMemoryRequest);
+    expect(out?.result.status).toBe("too-long");
+    expect(out?.event).toEqual({ status: "failed", fact: "" });
+    expect(getLiliMemories()).toHaveLength(0);
+  });
+
   it("reports failure (not success) when the browser storage refuses the write", () => {
     const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("QuotaExceeded");

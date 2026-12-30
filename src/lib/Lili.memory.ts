@@ -197,5 +197,7 @@ export function rememberFromMessage(
         : result.status === "sensitive"
           ? "sensitive"
           : "failed";
-  return { event: { status, fact: status === "sensitive" ? "" : fact }, result };
+  // Rejected facts need not be sent again, and may exceed the API's limit.
+  // Keep the original chat message intact while reporting the real save result.
+  return { event: { status, fact: status === "saved" || status === "duplicate" ? fact : "" }, result };
 }
