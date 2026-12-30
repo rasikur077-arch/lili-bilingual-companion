@@ -194,7 +194,7 @@ function ChatWindow({ thread }: { thread: Thread }) {
       kicked.current = true;
       markThreadStarted(thread.id);
       const firstUser = [...thread.messages].reverse().find((m) => m.role === "user");
-      if (firstUser) handleRemember(partsText(firstUser.parts));
+      if (firstUser) {\n        const firstText = partsText(firstUser.parts);\n        if (!handleForget(firstText)) handleRemember(firstText);\n      }
       void regenerate();
     }, 0);
     return () => clearTimeout(timer);
