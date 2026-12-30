@@ -132,8 +132,9 @@ function ChatWindow({ thread }: { thread: Thread }) {
   /** Applies explicit forget requests before sending, with ambiguity protection. */
   const handleForget = useCallback((text: string) => {
     let outcome: ReturnType<typeof forgetFromMessage> = null;
-    try { outcome = forgetFromMessage(text, extractForgetRequest); }
-    catch {
+    try {
+      outcome = forgetFromMessage(text, extractForgetRequest);
+    } catch {
       memoryEventRef.current = { status: "failed", fact: "" };
       toast.error("Could not update memory. Nothing was deleted.");
       return true;
