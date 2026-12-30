@@ -4,11 +4,12 @@ import {
   clearLiliMemories,
   getLiliMemories,
   rememberFromMessage,
+  forgetFromMessage,
   resetMemoryCacheForTests,
   saveLiliMemory,
   updateLiliMemory,
 } from "@/lib/lili-memory";
-import { detectSensitive, extractMemoryRequest, selectRelevantMemories } from "@/lib/memory-intent";
+import { detectSensitive, extractForgetRequest, extractMemoryRequest, selectRelevantMemories } from "@/lib/memory-intent";
 import { buildLiliInstructions, aiSettingsSchema } from "@/lib/lili-prompt";
 
 beforeEach(() => {
@@ -123,5 +124,33 @@ describe("retrieval", () => {
     const s = aiSettingsSchema.parse({});
     expect(buildLiliInstructions(s, [], new Date(), { status: "failed", fact: "x" })).toContain("FAILED");
     expect(buildLiliInstructions(s, [], new Date(), { status: "saved", fact: "I like tea" })).toContain("I like tea");
+  });
+});
+
+describe("explicit forget requests", () => {
+  it("extracts English, Banglish and Bangla forget requests", () => {
+    expect(extractForgetRequest("Forget my favourite programming language Python.")).toBe("my favourite programming language Python");
+    expect(extractForgetRequest("amar favourite subject AI vule jao")).toBe("amar favourite subject AI");
+    expect(extractForgetRequest("আমার প্রিয় বিষয় AI ভুলে যাও")).toBe("আমার প্রিয় বিষয় AI");
+  });
+
+  it("does not treat recall questions as forget requests", () => {
+    expect(extractForgetRequest("Do you remember Python?")).toBeNull();
+  });
+
+  it("deletes one exact match", () => {
+    saveLiliMemory("my favourite programming language Python");
+    saveLiliMemory("I enjoy reading science books");
+    const out = forgetFromMessage("Forget my favourite programming language Python.", extractForgetRequest);
+    expect(out?.result.status).toBe("deleted");
+    expect(getLiliMemories().map((m) => m.content)).toEqual(["I enjoy reading science books"]);
+  });
+
+  it("does not delete ambiguous matches", () => {
+    saveLiliMemory("Python is my favourite language");
+    saveLiliMemory("I am learning Python for AI");
+    const out = forgetFromMessage("Forget Python", extractForgetRequest);
+    expect(out?.result.status).toBe("ambiguous");
+    expect(getLiliMemories()).toHaveLength(2);
   });
 });
