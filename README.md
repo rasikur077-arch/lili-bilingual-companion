@@ -58,6 +58,39 @@ This project was built with [Lovable](https://lovable.dev).
 
 **Live app**: https://lili-bilingual-companion.lovable.app
 
+## External deployment configuration
+
+The root `wrangler.json` sets only `name` to
+`lili-bilingual-companion`, matching the existing Cloudflare Worker. It does not
+force a hosting preset, output directory, or change the server entry. Keep
+Nitro's generated server bundle: this application needs SSR and `/api/chat`;
+it is not a static-only SPA.
+
+For local validation without deploying:
+
+1. Use an isolated checkout and `bun install --frozen-lockfile`.
+2. Run `bun run test --maxWorkers=2` and the TypeScript check used by your environment.
+3. Run `bun run build` with Lovable sandbox variables unset when reproducing an
+   external-host build. Do not copy Lovable environment variables into external hosts.
+4. Read `.wrangler/deploy/config.json` to find the generated Wrangler configuration;
+   verify its `name`, `main`, and `assets.directory`, and that the referenced files exist.
+   Outside Lovable, the current Cloudflare build generates
+   `.output/server/wrangler.json`; inside Lovable, output paths are platform-managed.
+5. With Wrangler available, a **local-only** package validation can use
+   `wrangler deploy --dry-run --config .output/server/wrangler.json`.
+   Do not omit `--dry-run` without separate deployment approval.
+
+Netlify's failing preview has no accessible first-error log in this workspace.
+Do not assume its preset or publish directory. Before changing Netlify, obtain
+the full deploy log and effective base directory, build command, publish directory,
+Node/Bun versions, and environment variable **names only**. Do not add a blanket
+SPA redirect that intercepts `/api/chat`.
+
+The existing chat handler reads `LOVABLE_API_KEY` on the server. External hosting
+needs that secret configured in the host's server-runtime secret settings, never
+in source, a `VITE_` variable, or public assets. Missing runtime credentials are
+separate from build failures. This configuration change adds no paid service.
+
 ## Build with Lovable
 
 Continue developing this project in the [Lovable editor](https://lovable.dev/projects/75196161-0e31-4883-8f0a-311e7bb563ab).

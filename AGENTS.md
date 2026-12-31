@@ -31,6 +31,8 @@ use the editor.
 
 ## Project rules
 
+- Set the Cloudflare Worker identity in the root `wrangler.json` and let Nitro generate entry/assets paths; do not force a Nitro preset or output directory, so external host detection and Lovable deployment remain intact.
+
 - Chat threads and settings live in browser localStorage via `src/lib/lili-store.ts` (useSyncExternalStore, server snapshot = defaults) — prototype phase has no backend; messages use the AI SDK `UIMessage` shape so a real model can be wired in without data migration.
 - While no AI model is connected, sending a message appends a `notice` message, never an `assistant` message — the product must not pretend AI replies work.
 - Voice input uses the browser Web Speech API (`src/hooks/use-speech-input.ts`) — no API key needed client-side.
