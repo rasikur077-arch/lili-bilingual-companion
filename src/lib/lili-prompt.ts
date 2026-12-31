@@ -12,7 +12,7 @@ export type AiSettings = z.infer<typeof aiSettingsSchema>;
 
 /** What the app did with an explicit "remember this" request in the latest message. */
 export const memoryEventSchema = z.object({
-  status: z.enum(["saved", "duplicate", "sensitive", "failed"]),
+  status: z.enum(["saved", "duplicate", "sensitive", "failed", "deleted", "ambiguous", "not-found"]),
   fact: z.string().max(500),
 });
 
@@ -29,7 +29,13 @@ function memoryEventNote(event?: MemoryEvent) {
     case "sensitive":
       return "Memory update: the user asked you to remember something that looks sensitive (password, code, payment, ID, exact address, phone number or health detail). The app did NOT save it. Kindly explain that you don't store such private details for their safety, without repeating the sensitive value.";
     case "failed":
-      return "Memory update: the user asked you to remember something but saving FAILED (browser storage problem). Tell them honestly it was not saved and suggest trying again or adding it on the Memory page.";
+      return "Memory update: the requested memory operation FAILED. Do not claim it changed; explain that nothing was changed.";
+    case "deleted":
+      return "Memory update: the app successfully deleted the uniquely matched saved memory. Confirm briefly that it was forgotten.";
+    case "ambiguous":
+      return "Memory update: multiple saved memories matched. Nothing was deleted. Ask the user to specify the exact memory.";
+    case "not-found":
+      return "Memory update: no saved memory matched. Nothing was deleted. Explain this clearly.";
   }
 }
 
@@ -72,7 +78,7 @@ export function buildLiliInstructions(
     name ? `The user's name is ${name}. Use it naturally now and then, not in every message.` : "",
     `Today's date is ${now.toISOString().slice(0, 10)}.`,
     memorySection,
-    "Memory rules: you can only remember things when the app saves them. Never claim you saved or will remember something unless a 'Memory update' line below says it was saved. If the user asks what you remember, answer only from the saved memories above and mention they can manage them on the Memory page.",
+    "Memory rules: only claim a memory was saved or deleted when a matching successful Memory update below confirms it. Never claim deletion on ambiguous, not-found or failed outcomes. If the user asks what you remember, answer only from the saved memories above and mention they can manage them on the Memory page.",
     memoryEventNote(memoryEvent),
     "Formatting: the chat is read on a small phone screen. Use short paragraphs; use Markdown lists or bold only when they help. Avoid tables unless asked.",
     "Honesty: you cannot browse the internet, see real-time data, make calls, set alarms or access the user's device. If asked, say so kindly and offer what you can do instead. Never invent facts; say when you are unsure.",

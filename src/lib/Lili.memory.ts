@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-import { MAX_MEMORY_LENGTH, detectSensitive, normalizeMemory, type SensitiveKind } from "./memory-intent";
+import { MAX_MEMORY_LENGTH, detectSensitive, memoryTokens, normalizeMemory, type SensitiveKind } from "./memory-intent";
 
 /**
  * Lili's long-term memory. Stored in this browser's localStorage only: the app
@@ -200,4 +200,39 @@ export function rememberFromMessage(
   // Rejected facts need not be sent again, and may exceed the API's limit.
   // Keep the original chat message intact while reporting the real save result.
   return { event: { status, fact: status === "saved" || status === "duplicate" ? fact : "" }, result };
+}
+
+
+export type ForgetResult = { status: "deleted" | "ambiguous" | "not-found" | "failed"; count?: number };
+
+/** Delete only when the request identifies exactly one saved memory. */
+export function forgetLiliMemory(query: string): ForgetResult {
+  const needle = normalizeMemory(query);
+  if (!needle) return { status: "not-found" };
+  const memories = getLiliMemories();
+  const exact = memories.filter((m) => normalizeMemory(m.content) === needle);
+  // A one-word request such as "forget Python" is too broad to safely delete
+  // a unique memory. For non-exact matches, require every meaningful query
+  // token to occur in the saved memory; never delete on a loose substring.
+  const queryTokens = memoryTokens(query);
+  const matches = exact.length ? exact : memories.filter((m) => {
+    const savedTokens = new Set(memoryTokens(m.content));
+    return queryTokens.every((token) => savedTokens.has(token));
+  });
+  if (matches.length === 0) return { status: "not-found" };
+  if (matches.length > 1) return { status: "ambiguous", count: matches.length };
+  // A vague one-word request can identify ambiguity, but must not delete a
+  // single memory unless the request exactly matches the complete saved fact.
+  if (exact.length === 0 && queryTokens.length < 2) return { status: "not-found" };
+  return deleteLiliMemory(matches[0]!.id) ? { status: "deleted" } : { status: "failed" };
+}
+
+export function forgetFromMessage(
+  text: string,
+  extract: (t: string) => string | null,
+): { event: { status: "deleted" | "ambiguous" | "not-found" | "failed"; fact: string }; result: ForgetResult } | null {
+  const query = extract(text);
+  if (!query) return null;
+  const result = forgetLiliMemory(query);
+  return { event: { status: result.status, fact: result.status === "deleted" ? query : "" }, result };
 }

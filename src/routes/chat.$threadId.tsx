@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useHydrated } from "@tanstack/react-router";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
@@ -27,8 +27,9 @@ import {
   describeMemoryResult,
   getLiliMemories,
   rememberFromMessage,
+  forgetFromMessage,
 } from "@/lib/lili-memory";
-import { extractMemoryRequest, selectRelevantMemories } from "@/lib/memory-intent";
+import { extractForgetRequest, extractMemoryRequest, selectRelevantMemories } from "@/lib/memory-intent";
 import type { MemoryEvent } from "@/lib/lili-prompt";
 import { stopSpeaking, warmUpVoices } from "@/lib/lili-tts";
 
@@ -128,8 +129,26 @@ function ChatWindow({ thread }: { thread: Thread }) {
       }),
   );
 
+  /** Applies explicit forget requests before sending, with ambiguity protection. */
+  const handleForget = useCallback((text: string) => {
+    let outcome: ReturnType<typeof forgetFromMessage> = null;
+    try {
+      outcome = forgetFromMessage(text, extractForgetRequest);
+    } catch {
+      memoryEventRef.current = { status: "failed", fact: "" };
+      toast.error("Could not update memory. Nothing was deleted.");
+      return true;
+    }
+    if (!outcome) return false;
+    memoryEventRef.current = outcome.event;
+    if (outcome.result.status === "deleted") toast.success("Memory forgotten. (মেমরি মুছে ফেলা হয়েছে)");
+    else if (outcome.result.status === "ambiguous") toast("Several memories match. Nothing was deleted. Please be more specific.");
+    else if (outcome.result.status === "not-found") toast("No matching memory found. Nothing was deleted.");
+    else toast.error("Could not update memory. Nothing was deleted.");
+    return true;
+  }, []);
   /** Saves explicit "remember…" requests before the message goes to Lili. */
-  const handleRemember = (text: string) => {
+  const handleRemember = useCallback((text: string) => {
     let outcome: ReturnType<typeof rememberFromMessage> = null;
     try {
       outcome = rememberFromMessage(text, extractMemoryRequest);
@@ -144,7 +163,7 @@ function ChatWindow({ thread }: { thread: Thread }) {
     if (outcome.result.ok) toast.success(msg);
     else if (outcome.result.status === "duplicate") toast(msg);
     else toast.error(msg);
-  };
+  }, []);
 
   const { messages, sendMessage, regenerate, status, error, stop, clearError } = useChat({
     id: thread.id,
@@ -176,11 +195,14 @@ function ChatWindow({ thread }: { thread: Thread }) {
       kicked.current = true;
       markThreadStarted(thread.id);
       const firstUser = [...thread.messages].reverse().find((m) => m.role === "user");
-      if (firstUser) handleRemember(partsText(firstUser.parts));
+      if (firstUser) {
+        const firstText = partsText(firstUser.parts);
+        if (!handleForget(firstText)) handleRemember(firstText);
+      }
       void regenerate();
     }, 0);
     return () => clearTimeout(timer);
-  }, [thread.id, thread.pending, regenerate]);
+  }, [thread.id, thread.pending, regenerate, handleForget, handleRemember]);
 
   const createdAt = new Map(thread.messages.map((m) => [m.id, m.createdAt]));
   const last = messages.at(-1);
@@ -258,7 +280,7 @@ function ChatWindow({ thread }: { thread: Thread }) {
           onStop={() => void stop()}
           onSend={(text) => {
             clearError();
-            handleRemember(text);
+            if (!handleForget(text)) handleRemember(text);
             void sendMessage({ text });
           }}
         />
